@@ -1,5 +1,7 @@
 # Glide 0.1.0 beta 1
 
+[GitHub release](https://github.com/mculp/glide/releases/tag/v0.1.0-beta.1) · [MIT license](LICENSE)
+
 Glide is a desktop agent for Apple silicon Macs. Describe the outcome in a floating panel, follow the mint pointer, and ask a question whenever you need to understand what happened.
 
 ## In this beta

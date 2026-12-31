@@ -8,13 +8,23 @@ Give Glide a task in a floating panel. It reads the current window, chooses a co
 
 **0.1.0 beta 1 · Apple silicon · Bring your own API key**
 
+[Download the beta](https://github.com/mculp/glide/releases/tag/v0.1.0-beta.1) · [User guide](GUIDE.md) · [MIT license](LICENSE)
+
 Glide operates real apps with your permissions. Start with a disposable window. Your request, app and window information, visible text, and optional window images can go to the model providers. Keep private content out of view and supervise changes. Press **Escape** to stop.
 
 ## Get started
 
 Use an Apple silicon Mac, a native arm64 Python 3.10 or newer, and Terminal. The native components target macOS 14.2 or later. Testing so far has been on macOS 26.6.2. Python uses only the standard library.
 
-1. **Build or unpack.** From a source checkout, use Apple’s Command Line Tools for Xcode and run `./build`. The arm64 release ZIP includes the built components. These binaries are ad hoc signed and unnotarized. If macOS blocks a download, build from reviewed source. See [Apple’s app safety guide](https://support.apple.com/en-us/102445).
+To start from the tagged source, run these commands in Terminal with Apple’s Command Line Tools installed. If you downloaded the macOS arm64 ZIP, unpack it instead and open Terminal in the extracted folder.
+
+```zsh
+git clone --depth 1 --branch v0.1.0-beta.1 https://github.com/mculp/glide.git
+cd glide
+./build
+```
+
+1. **Check the build.** The arm64 release ZIP includes the built components. These binaries are ad hoc signed and unnotarized. If macOS blocks a download, build from reviewed source. See [Apple’s app safety guide](https://support.apple.com/en-us/102445).
 2. **Set permissions.** In System Settings → Privacy & Security, allow Terminal under Accessibility and Input Monitoring. For window images, also grant Screen & System Audio Recording. Quit and reopen Terminal after changes.
 3. **Choose providers.** Open Terminal in the Glide folder. Run either or both of the following pairs in zsh. Each prompt hides the key as you type. Omit a pair if you already export that key. These commands last for this shell session.
 
@@ -59,3 +69,7 @@ The default limit is **$0.25 per task**. Glide checks known costs before a reque
 - Models can misread an app, repeat an action, or report success too early. Stopping does not undo completed actions. Keep sensitive data, payments, and irreversible work out of beta trials.
 
 See the [user guide](GUIDE.md) for control details, provider routes, privacy, troubleshooting, CLI usage, and [test commands](GUIDE.md#check-or-rebuild).
+
+## License
+
+Glide is distributed under the [MIT License](LICENSE). See [acknowledgments](THIRD_PARTY_NOTICES.md) for related projects.
