@@ -27,3 +27,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Standalone Mac runtime
+
+Glide.app includes CPython 3.14.11 from the [20261215 python-build-standalone distribution](https://github.com/astral-sh/python-build-standalone/releases/tag/20261215), built for aarch64-apple-darwin. The app contains the shared runtime, a compressed selection of standard library modules, and native extensions. The build leaves out the interpreter launcher, installer, site-packages and development tools. It repackages and ad hoc signs the native code. Glide’s embedding entry point and Python code are separate projects from CPython.
+
+The [runtime license directory](packaging/licenses) contains the CPython notices and the upstream terms for bzip2, Expat, libffi, liblzma, mpdecimal, OpenSSL 3, zlib, zlib-ng and Zstandard. The same files ship inside Glide.app in `Contents/Resources/Licenses`. The runtime and these libraries retain their own licenses. The packaging tools in `packaging/requirements.txt` are used at build time only.

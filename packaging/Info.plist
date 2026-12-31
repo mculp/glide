@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleDisplayName</key><string>Glide</string>
+    <key>CFBundleExecutable</key><string>Glide</string>
+    <key>CFBundleIconFile</key><string>Glide.icns</string>
+    <key>CFBundleIdentifier</key><string>com.mculp.glide</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>Glide</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleGetInfoString</key><string>Glide 0.1.0 beta 2</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+    <key>LSMinimumSystemVersion</key><string>14.2</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>© 2026 Glide contributors</string>
+    <key>NSAccessibilityUsageDescription</key>
+    <string>Glide reads window controls, clicks and types when you give it a task.</string>
+    <key>NSInputMonitoringUsageDescription</key>
+    <string>Glide checks the Escape key during a task so you can stop it from any app.</string>
+    <key>NSScreenCaptureUsageDescription</key>
+    <string>When images are enabled, Glide can send the target window image to your AI providers to locate controls. Glide does not record audio.</string>
+</dict>
+</plist>

@@ -3,6 +3,7 @@
 import hashlib
 import pathlib
 import statistics
+import sys
 from collections import Counter, defaultdict
 from functools import lru_cache
 
@@ -18,6 +19,8 @@ def build_id():
         root.parent / "glide",
         root.parent / "Glide.command",
     ]
+    if getattr(sys, "_glide_app", False):
+        paths.extend((pathlib.Path(sys.executable), root.parents[1] / "MacOS" / "Glide"))
     h = hashlib.sha256()
     for f in sorted(paths):
         if f.is_file():

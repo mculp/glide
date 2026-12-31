@@ -222,14 +222,24 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
   let stats = Button("Copy timing and cost", "chart.bar", fill: .clear, fg: gray)
   let plate = NSView(frame: .zero)
   var lockFile: Int32 = -1
-  var reportFirst = CommandLine.arguments.contains("--report-once")
+  #if GLIDE_APP
+    var setup: Setup?
+    var openingSetup = false
+    var store: CredentialStore = KeychainStore()
+    var readAccess: () -> AccessState = AccessState.current
+    var submitted: SubmittedDraft?
+  #else
+    var reportFirst = CommandLine.arguments.contains("--report-once")
+  #endif
   func report(_ event: String, _ fields: [String: Any] = [:]) {
-    guard reportFirst,
-      let bytes = try? JSONSerialization.data(
-        withJSONObject: ["event": event, "data": fields], options: [.sortedKeys])
-    else { return }
-    try? FileHandle.standardOutput.write(contentsOf: bytes + Data([10]))
-    if event == "finished" { reportFirst = false }
+    #if !GLIDE_APP
+      guard reportFirst,
+        let bytes = try? JSONSerialization.data(
+          withJSONObject: ["event": event, "data": fields], options: [.sortedKeys])
+      else { return }
+      try? FileHandle.standardOutput.write(contentsOf: bytes + Data([10]))
+      if event == "finished" { reportFirst = false }
+    #endif
   }
   let directory = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
     .deletingLastPathComponent()
@@ -332,15 +342,22 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
       }
     #endif
     NSApp.setActivationPolicy(.accessory)
+    #if GLIDE_APP
+      guard installed() else { return }
+    #endif
     let local = FileManager.default.temporaryDirectory.appendingPathComponent("glide-panel.lock")
     lockFile = Darwin.open(local.path, O_RDWR | O_CREAT | O_NOFOLLOW, 0o600)
-    if lockFile >= 0 && flock(lockFile, LOCK_EX | LOCK_NB) != 0 {
-      report("already_running")
-      DistributedNotificationCenter.default().postNotificationName(
-        .init("local.glide.show"), object: nil, userInfo: nil, deliverImmediately: true)
-      NSApp.terminate(nil)
-      return
-    }
+    #if GLIDE_APP
+      guard takeLock() else { return }
+    #else
+      if lockFile >= 0 && flock(lockFile, LOCK_EX | LOCK_NB) != 0 {
+        report("already_running")
+        DistributedNotificationCenter.default().postNotificationName(
+          .init("local.glide.show"), object: nil, userInfo: nil, deliverImmediately: true)
+        NSApp.terminate(nil)
+        return
+      }
+    #endif
     DistributedNotificationCenter.default().addObserver(
       self, selector: #selector(revealExisting), name: .init("local.glide.show"), object: nil)
     statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -350,27 +367,33 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
     statusItem.button?.action = #selector(toggle)
     statusItem.button?.toolTip = "Glide"
     register()
-    loadDraft()
-    launch()
-    if !CommandLine.arguments.contains("--hidden") { present() }
+    #if GLIDE_APP
+      startApp()
+    #else
+      loadDraft()
+      launch()
+      if !CommandLine.arguments.contains("--hidden") { present() }
+    #endif
   }
-  func loadDraft() {
-    // Explicit file input only. Opening a draft can never submit it.
-    guard let i = CommandLine.arguments.firstIndex(of: "--draft-file") else { return }
-    guard i + 1 < CommandLine.arguments.count else { return }
-    let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
-    guard let info = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-      info.isRegularFile == true, let length = info.fileSize, length <= 40000,
-      let draft = try? String(contentsOf: url, encoding: .utf8),
-      draft.unicodeScalars.count <= 10000
-    else {
-      finalText = "Unable to open the draft. Use a plain text file of up to 10,000 characters."
-      return
+  #if !GLIDE_APP
+    func loadDraft() {
+      // Explicit file input only. Opening a draft can never submit it.
+      guard let i = CommandLine.arguments.firstIndex(of: "--draft-file") else { return }
+      guard i + 1 < CommandLine.arguments.count else { return }
+      let url = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+      guard let info = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+        info.isRegularFile == true, let length = info.fileSize, length <= 40000,
+        let draft = try? String(contentsOf: url, encoding: .utf8),
+        draft.unicodeScalars.count <= 10000
+      else {
+        finalText = "Unable to open the draft. Use a plain text file of up to 10,000 characters."
+        return
+      }
+      entry.string = draft
+      entry.setSelectedRange(NSRange(location: (draft as NSString).length, length: 0))
     }
-    entry.string = draft
-    entry.setSelectedRange(NSRange(location: (draft as NSString).length, length: 0))
-  }
-  func clearTask(draft: String = "") {
+  #endif
+  func clearTask(draft: String = "", show: Bool = true) {
     guard !running && !askingChat else { return }
     resetChat()
     guidance.clear()
@@ -390,7 +413,7 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
     entry.string = draft
     entry.setSelectedRange(NSRange(location: (draft as NSString).length, length: 0))
     entry.undoManager?.removeAllActions()
-    present()
+    if show { present() }
   }
   func register() {
     var hotkey = EventTypeSpec(
@@ -412,29 +435,44 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
       hot = ""
     }
   }
-  func launch() {
+  func launch(keys: [String: String] = [:]) {
     let p = Process()
     let input = Pipe()
     let events = Pipe()
-    p.executableURL = directory.deletingLastPathComponent().appendingPathComponent("glide")
-    p.arguments = ["--panel"]
+    #if GLIDE_APP
+      configureEngine(p)
+      p.standardError = FileHandle.nullDevice
+    #else
+      p.executableURL = directory.deletingLastPathComponent().appendingPathComponent("glide")
+      p.arguments = ["--panel"]
+      p.standardError = FileHandle.standardError
+    #endif
     p.standardOutput = events
     p.standardInput = input
-    p.standardError = FileHandle.standardError
     pipe = input
     worker = p
-    events.fileHandleForReading.readabilityHandler = { [weak self] file in
+    events.fileHandleForReading.readabilityHandler = { [weak self, weak p] file in
       let chunk = file.availableData
       if chunk.isEmpty {
         file.readabilityHandler = nil
         return
       }
-      DispatchQueue.main.async { self?.receive(chunk) }
-    }
-    p.terminationHandler = { [weak self] _ in
       DispatchQueue.main.async {
-        guard let s = self, !s.exiting else { return }
+        guard let p, self?.worker === p else { return }
+        self?.receive(chunk)
+      }
+    }
+    p.terminationHandler = { [weak self] ended in
+      DispatchQueue.main.async {
+        guard let s = self, !s.exiting, s.worker === ended else { return }
+        s.worker = nil
+        s.pipe = nil
+        s.incoming.removeAll()
+        #if GLIDE_APP
+          s.submitted = nil
+        #endif
         s.running = false
+        s.paused = false
         s.ready = false
         s.replying = false
         s.needsAnswer = false
@@ -442,11 +480,22 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
         s.askingChat = false
         s.guidance.clear()
         s.continuation = ""
-        if s.finalText.isEmpty { s.finalText = "Driver exited. Reopen Glide from Terminal." }
+        #if GLIDE_APP
+          s.finalText = "Glide’s worker stopped. Open API Keys & Permissions to reconnect."
+        #else
+          if s.finalText.isEmpty { s.finalText = "Driver exited. Reopen Glide from Terminal." }
+        #endif
         s.layout()
       }
     }
-    do { try p.run() } catch {
+    do {
+      try p.run()
+      #if GLIDE_APP
+        send(["op": "configure", "keys": keys])
+      #endif
+    } catch {
+      worker = nil
+      pipe = nil
       finalText = "Unable to open the local driver. Check the installation."
     }
   }
@@ -468,6 +517,10 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
         continue
       }
       switch q["event"] as? String {
+      #if GLIDE_APP
+        case "permission_denied":
+          restoreBlockedDraft(q["missing"] as? [String] ?? [])
+      #endif
       case "ready":
         access = q["available"] as? [String: Bool] ?? [:]
         version = q["build"] as? String ?? ""
@@ -478,7 +531,11 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
           ready ? "ready" : "unavailable",
           ["build": version, "hotkey": keyBadge, "profile": profile])
         if !ready {
-          finalText = "Set an OpenRouter or OpenAI API key in Terminal and reopen Glide."
+          #if GLIDE_APP
+            finalText = "Open API Keys & Permissions to add a provider."
+          #else
+            finalText = "Set an OpenRouter or OpenAI API key in Terminal and reopen Glide."
+          #endif
         }
         layout()
       case "fatal":
@@ -487,6 +544,9 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
         finalText = q["text"] as? String ?? "Driver unavailable"
         layout()
       case "progress":
+        #if GLIDE_APP
+          submitted = nil
+        #endif
         live = q["text"] as? String ?? "Working"
         if pendingMark != nil, (q["actions"] as? Int ?? 0) > progressCount {
           pendingMark = nil
@@ -515,6 +575,9 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
       case "chat":
         receiveChat(q)
       case "finished":
+        #if GLIDE_APP
+          submitted = nil
+        #endif
         running = false
         paused = false
         finalText = q["text"] as? String ?? ""
@@ -797,6 +860,13 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
     if small { reportPlacement() }
   }
   func present() {
+    #if GLIDE_APP
+      if openingSetup { return }
+      if let setup {
+        setup.bringForward()
+        return
+      }
+    #endif
     layout(reset: !panel.isVisible)
     #if !GLIDE_PREVIEW
       panel.orderFrontRegardless()
@@ -840,6 +910,9 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
     present()
   }
   func submit(forceAction: Bool = false) {
+    #if GLIDE_APP
+      guard setup == nil && !openingSetup else { return }
+    #endif
     guard !askingChat else { return }
     if expectsPause {
       // During a pause transition queue only a read-only question, never a resume.
@@ -857,6 +930,12 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
     }
     let str = entry.string.trimmingCharacters(in: .whitespacesAndNewlines)
     guard ready && !compact && (paused || interrupted || !str.isEmpty) else { return }
+    #if GLIDE_APP
+      guard readAccess().allows(images: images) else {
+        openSetup(page: .permissions)
+        return
+      }
+    #endif
     guard str.unicodeScalars.count <= (paused ? 5000 : 10000) else {
       footer.stringValue = "Request is too long. Shorten it and try again."
       return
@@ -865,6 +944,11 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
     let replyTo = replying ? continuation : ""
     let limit = nextLimit
     guard !replying || !replyTo.isEmpty else { return }
+    #if GLIDE_APP
+      submitted = SubmittedDraft(
+        text: entry.string, continuation: continuation, replying: replying,
+        needsAnswer: needsAnswer, interrupted: interrupted)
+    #endif
     guidance.clear()
     resetChat()
     continuation = ""
@@ -922,6 +1006,11 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
       i.state = selected ? .on : .off
       menu.addItem(i)
     }
+    #if GLIDE_APP
+      item("API Keys & Permissions…", "setup")
+      menu.items.last?.isEnabled = !running && !askingChat
+      menu.addItem(.separator())
+    #endif
     if !originalRequest.isEmpty {
       item("Copy original request", "copyTask")
       item("Use original request as new draft", "reuse")
@@ -1001,7 +1090,23 @@ final class Host: NSObject, NSApplicationDelegate, NSTextViewDelegate, NSWindowD
       layout()
       return
     }
-    if id == "images" { images.toggle() }
+    #if GLIDE_APP
+      if id == "setup" {
+        openSetup(page: .keys)
+        return
+      }
+      if id == "images" {
+        guard !running && !askingChat else { return }
+        if !images && !readAccess().screen {
+          openSetup(page: .permissions, enableImages: true)
+          return
+        }
+        images.toggle()
+        saveImagePreference()
+      }
+    #else
+      if id == "images" { images.toggle() }
+    #endif
     if id == "copyTask" {
       NSPasteboard.general.clearContents()
       NSPasteboard.general.setString(originalRequest, forType: .string)
@@ -1129,6 +1234,9 @@ extension Host {
   }
 
   func askGlide(statusOnly: Bool = false) {
+    #if GLIDE_APP
+      guard setup == nil && !openingSetup else { return }
+    #endif
     if expectsPause && !statusOnly && !typed.isEmpty {
       queuedQuestion = typed
       status()

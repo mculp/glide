@@ -2,47 +2,28 @@
 
 Give Glide a task in a floating panel. It reads the current window, chooses a control, and checks what changed. It can move between apps, ask for a missing detail, and pick up where it stopped. You can ask it to point at something or explain the last action without giving it control again.
 
+**[Download Glide for Mac](https://github.com/mculp/glide/releases/download/v0.1.0-beta.2/Glide-0.1.0-beta.2-macOS-arm64.dmg)** · 0.1.0 beta 2 · Apple silicon · macOS 14.2 or later
+
+[Release notes and checksum](https://github.com/mculp/glide/releases/tag/v0.1.0-beta.2) · [Glide vs. Skydive](#benchmarks) · [User guide](GUIDE.md) · [MIT license](LICENSE)
+
 ![Glide brackets three waiting exports and explains their status](docs/guidance.png)
 
 *Offscreen preview with sample data.*
 
-**0.1.0 beta 1 · Apple silicon · Bring your own API key**
-
-[Download the beta](https://github.com/mculp/glide/releases/tag/v0.1.0-beta.1) · [Glide vs. Skydive](#benchmarks) · [User guide](GUIDE.md) · [MIT license](LICENSE)
-
-Glide operates real apps with your permissions. Start with a disposable window. Your request, app and window information, visible text, and optional window images can go to the model providers. Keep private content out of view and supervise changes. Press **Escape** to stop.
-
 ## Get started
 
-Use an Apple silicon Mac, a native arm64 Python 3.10 or newer, and Terminal. The native components target macOS 14.2 or later. Testing so far has been on macOS 26.6.2. Python uses only the standard library.
+The DMG includes Glide and its runtime. You need an API key with access to the [models in your profile](GUIDE.md#choose-a-route). You can install and run Glide entirely in Finder.
 
-To start from the tagged source, run these commands in Terminal with Apple’s Command Line Tools installed. If you downloaded the macOS arm64 ZIP, unpack it instead and open Terminal in the extracted folder.
+1. **Install.** Open the [DMG](https://github.com/mculp/glide/releases/download/v0.1.0-beta.2/Glide-0.1.0-beta.2-macOS-arm64.dmg), drag **Glide** to **Applications**, and eject the disk. If you’re upgrading from beta 1, finish your current task and choose **Quit Glide** in the old panel’s sliders menu.
+2. **Open Glide** from Applications. This beta is ad hoc signed and has no Apple notarization. If macOS says it can’t verify the developer, first confirm you downloaded the official release and trust it. Then open **System Settings → Privacy & Security → Open Anyway** for Glide. See [Apple’s first-open instructions](https://support.apple.com/en-us/102445).
+3. **Connect your models.** Paste an [OpenRouter key](https://openrouter.ai/keys), an [OpenAI key](https://platform.openai.com/api-keys), or both for **Quick** mode. **Check** is optional. Choose **Save & Continue** to store the keys in your Mac’s Keychain.
+4. **Grant access to Glide.** Use **Allow** for Accessibility and Input Monitoring. Enable Screen Recording for window images, or turn off **Include target window images** to use text only. If macOS asks you to quit and reopen, do so. Choose **Open Glide** when ready.
 
-```zsh
-git clone --depth 1 --branch v0.1.0-beta.1 https://github.com/mculp/glide.git
-cd glide
-./build
-```
+Click the paper plane in the menu bar or press **Control–Option–G** to bring back the panel. Change keys or review permissions under **sliders → API Keys & Permissions**.
 
-1. **Check the build.** The arm64 release ZIP includes the built components. These binaries are ad hoc signed and unnotarized. If macOS blocks a download, build from reviewed source. See [Apple’s app safety guide](https://support.apple.com/en-us/102445).
-2. **Set permissions.** In System Settings → Privacy & Security, allow Terminal under Accessibility and Input Monitoring. For window images, also grant Screen & System Audio Recording. Quit and reopen Terminal after changes.
-3. **Choose providers.** Open Terminal in the Glide folder. Run either or both of the following pairs in zsh. Each prompt hides the key as you type. Omit a pair if you already export that key. These commands last for this shell session.
+Glide operates real apps. Your request, app and window information, visible text, and optional window images can go to the model providers. Keep private content out of view, supervise changes, and press **Escape** to stop.
 
-```zsh
-read -rs 'OPENROUTER_API_KEY?OpenRouter key › ' && export OPENROUTER_API_KEY
-echo
-read -rs 'OPENAI_API_KEY?OpenAI key › ' && export OPENAI_API_KEY
-echo
-```
-
-4. **Check and launch** from the same Terminal window. Leave that window open.
-
-```zsh
-./glide --check
-./Glide.command
-```
-
-The check reports permissions and whether keys are present. It makes no model request and cannot verify provider access or balance. With both keys, **Quick** uses DeepSeek through OpenRouter for routine actions and OpenAI Terra for recovery and review. With one key, the panel selects the matching single-provider profile. Your account needs access to the [models in that profile](GUIDE.md#choose-a-route).
+[First-launch screens and troubleshooting](GUIDE.md#setup-and-diagnostics) · [Build from source](packaging/README.md)
 
 ## Try it
 
@@ -71,6 +52,8 @@ The default limit is **$0.25 per task**. Glide checks known costs before a reque
 See the [user guide](GUIDE.md) for control details, provider routes, privacy, troubleshooting, CLI usage, and [test commands](GUIDE.md#check-or-rebuild).
 
 ## Benchmarks
+
+These measurements cover earlier development and beta 1 builds. Beta 2 packages the same agent in a standalone app. We haven’t rerun these benchmarks for the DMG.
 
 ### Glide vs. Skydive
 

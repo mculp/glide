@@ -6,7 +6,7 @@ Glide is an experimental Mac agent. Describe the outcome you want in a floating 
 
 ## Use the panel
 
-Open **Glide.command** in Terminal. If an older panel is open, choose **Quit Glide** in its sliders menu first. This closes its in-memory conversation. Opening the launcher twice reveals the running instance. If the panel is already running, use **Control–Option–G** or click its paper plane in the menu bar. Leave the Terminal session open.
+Open **Glide** from Applications. If you’re coming from beta 1, finish any work and choose **Quit Glide** in the old panel’s sliders menu first. Quitting clears the current conversation and draft. To bring the panel back, reopen the app, click its menu bar paper plane, or press **Control–Option–G**. Glide is a menu bar app and runs without a Dock icon.
 
 | What you want | What to do |
 |---|---|
@@ -26,7 +26,7 @@ Open **Glide.command** in Terminal. If an older panel is open, choose **Quit Gli
 
 **When you pause**, Glide stops issuing new inputs and keeps the task in memory. An operation already sent to another app may still finish. You can ask “Which operation got stuck?” or “Show me the control you tried.” The panel tells you when a completion check starts. If you pause during a check, it can tell you which check was in progress. The free status summary includes the most recent unresolved check when available. Chat uses recent actions, observed effects, the last text view and previous answers. Chat has no desktop action tools. It can refer to the last known window and mark one or several items there. When a pause interrupts an edit, Glide carries the unconfirmed attempt into the next turn and withholds old screen coordinates. It cannot inspect a new screen while paused. Use **Steer** to request another inspection or act on a suggestion.
 
-Glide remembers one conversation until you quit or start a new task. It keeps the original request, clarifications, recent questions, input history, selected facts, the last result and a window reference. Before resuming, it reacquires the window and fresh controls. If the window no longer matches, Glide starts from the app list. An answer never restores an old control handle. The CLI runs one independent request at a time.
+Glide remembers one conversation until you quit, change provider keys, or start a new task. It keeps the original request, clarifications, recent questions, input history, selected facts, the last result and a window reference. Before resuming, it reacquires the window and fresh controls. If the window no longer matches, Glide starts from the app list. An answer never restores an old control handle. The CLI runs one independent request at a time.
 
 ## Pointer, markers and keyboard focus
 
@@ -52,7 +52,7 @@ Ask Glide to point something out, such as “Mark the rows that are overdue and 
 | Direct | Direct OpenAI GPT-6.1 Terra | Direct OpenAI GPT-6.1 Terra |
 | OpenRouter only | DeepSeek through OpenRouter | Tencent Hy4.1 Flash through OpenRouter |
 
-Quick is the default when both keys are available. Quick, Economy and the OpenRouter-only profile include a separate model check before text entry. The first decision after an answer uses the recovery model, then routine interaction returns to the chosen route. A resumed task stays on its profile. You can change the cost limit for the whole task in Preferences. Settings last until quit.
+Quick is the default when both keys are available. Quick, Economy and the OpenRouter-only profile include a separate model check before text entry. The first decision after an answer uses the recovery model, then routine interaction returns to the chosen route. A resumed task stays on its profile. You can change the cost limit for the whole task in Preferences. The app remembers keys and the window-image choice across launches. Other settings last until quit.
 
 Glide tracks observations separately from recent typing attempts. After repeated navigation without visible progress, a separate model decision can propose alternatives. Glide checks them against the failed controls and nearby click positions, chooses at most one and observes the result. A control can still be used repeatedly when the view changes. On all profiles, repeated text in the same place and successive long submissions can trigger a second look at the method, even if the screen changed. The model can retry an explicitly rejected entry, perform a deliberate repeat, inspect the outcome or choose a different route. The checks are fallible. A click, typed text or success label alone cannot establish that the entire task was completed.
 
@@ -71,11 +71,46 @@ For direct Terra calls, Glide requests explicit caching without adding cache bre
 
 ## Setup and diagnostics
 
-The arm64 binaries target macOS 14.2 or newer. Use native Python 3.10 or newer. From source, run `./build` before `./glide --check`. The launcher checks `/opt/homebrew/bin/python3` first, then the shell path. Run from Terminal with Accessibility, Input Monitoring, and Screen & System Audio Recording permissions. Quit and reopen Terminal after a permissions change.
+For everyday use, [install the DMG](README.md#get-started). Glide runs on Apple silicon with macOS 14.2 or later. This beta was tested on macOS 26.6.2. If macOS can’t verify the developer, see [Apple’s guide](https://support.apple.com/en-us/102445). Only open a build you trust.
 
-The worker reads `OPENROUTER_API_KEY` and `OPENAI_API_KEY` in its environment. For direct OpenAI it also supports `OPENAI_API_KEY_FILE`, a regular file you own with no group or other permissions. The status check lists availability without printing keys or making an inference request. Run it in the same Terminal environment you will use to launch Glide.
+### Connect providers
 
-```sh
+![Glide’s first setup page with blank OpenRouter and OpenAI key fields](docs/setup-keys.png)
+
+*Offscreen preview of the native setup window.*
+
+Choose **Get a key** to visit the provider in your browser. Paste an API key with **Command–V** in the secure field. One provider is enough. OpenRouter alone selects **OpenRouter only**, OpenAI alone selects **Direct**, and both select **Quick**.
+
+**Check** sends only an authentication request to the selected provider. It uses the [OpenRouter key endpoint](https://openrouter.ai/docs/api/reference/limits) or the [OpenAI models endpoint](https://platform.openai.com/docs/api-reference/models/list). A successful check doesn’t confirm credit or access to every model. A restricted key might be unable to perform this check. Choose **Save & Continue** to store your keys in one login Keychain item called **Glide API keys**.
+
+To change keys later, open the sliders menu while idle and choose **API Keys & Permissions**. A blank field with **Saved in Keychain** keeps the existing key. Paste a replacement or choose **Remove**, then save. Removing every key deletes Glide’s Keychain item. Changes to saved keys end the active conversation and keep the unsent draft. To uninstall completely, remove keys here before quitting and moving Glide to the Trash. Revoke any unused permissions in System Settings.
+
+### Grant permissions
+
+![Glide’s permissions page with Allow buttons and an optional window images checkbox](docs/setup-access.png)
+
+*Offscreen preview with simulated permission states.*
+
+Grant access to **Glide** in **System Settings → Privacy & Security**. Permissions granted to the older Terminal launcher don’t transfer. Glide checks the current permissions again when you submit a task.
+
+- **Accessibility** lets Glide inspect controls, click, and type.
+- **Input Monitoring** lets Glide check the Escape key during a task.
+- **Screen & System Audio Recording** lets it capture target window images. Glide captures no audio. Turn off **Include target window images** to skip this permission. Text and control labels can still go to the providers.
+
+Use **Allow** for a missing permission. After a request, **Settings…** opens the relevant pane. If Glide isn’t listed, add it from Applications with **+** where available. If a setting already reads **Allowed**, you can move on. macOS may require a quit and reopen after changes. Keys are saved before the permissions step. A new ad hoc build may require you to grant access again.
+
+### Optional command-line launcher
+
+The following steps are for developers using a source checkout. They are independent of the app and its Keychain item. Use arm64 Python 3.10+ and Apple’s Command Line Tools. The launcher looks for `/opt/homebrew/bin/python3` first, then the shell path. Grant Terminal Accessibility and Input Monitoring, plus Screen Recording for images, and reopen Terminal.
+
+The CLI reads `OPENROUTER_API_KEY` and `OPENAI_API_KEY` from its environment. For direct OpenAI it also supports `OPENAI_API_KEY_FILE`, a regular file you own with no group or other permissions. Run either or both key prompts in zsh. The keys stay in this shell session. The check reports presence and permission status without printing keys or running inference.
+
+```zsh
+./build
+read -rs 'OPENROUTER_API_KEY?OpenRouter key › ' && export OPENROUTER_API_KEY
+echo
+read -rs 'OPENAI_API_KEY?OpenAI key › ' && export OPENAI_API_KEY
+echo
 ./glide --check
 ./Glide.command
 ```
@@ -94,16 +129,16 @@ Start the panel with `--hidden` for menu-bar access. With `--report-once`, it em
 
 | Symptom | Check |
 | --- | --- |
-| The panel opens but cannot act | Run `./glide --check` in the launching Terminal. Check `ax` and `post` for Accessibility, `listen` for Input Monitoring and `screen` for window capture. Repeat the check after restarting Terminal. |
-| A profile is disabled | Check the `available` values. Quit Glide from the sliders menu and launch from the shell that has the keys. The keys are read by the worker at startup. |
+| The panel opens but cannot act | Open **API Keys & Permissions**, review the permissions for Glide, and restart the app. For the CLI, run `./glide --check` in its Terminal and check `ax`, `post`, `listen` and `screen`. |
+| A profile is disabled | Open **API Keys & Permissions** and add the missing provider. Quick and Economy require both keys. |
 | Calls fail even with a key | Check billing, model access, and provider availability. Economy pins one endpoint. Try a new task on another available profile. |
-| The worker exits immediately | Check that Python is arm64 and at least 3.10. Try `./glide --version` and `./glide --check`. Rebuild both native components from source with `./build` if needed. |
+| The worker exits immediately | Reopen **API Keys & Permissions** and continue to reconnect. If it happens again, quit and copy the complete app from the official DMG. For the CLI, check arm64 Python 3.10+ and rerun `./build`. |
 | A window refuses a click | Pause, review **Status**, and ask which target Glide tried. A custom visual control can lack a usable Accessibility action. Check whether images are allowed or whether the task requires the foreground. |
 | A new download still shows old behavior | The first running panel owns the hotkey. Quit it in Preferences, then launch the new copy. This discards the old conversation. |
 
 ## Check or rebuild
 
-From a source checkout, run `./build` first. The offline suite loads `engine/glide.dylib` for the process sensor check. The macOS arm64 ZIP already contains the compiled components.
+From a source checkout, run `./build` first. The offline suite loads `engine/glide.dylib` for the process sensor check. See [Build the app and verify a DMG](packaging/README.md) for the standalone packaging tests.
 
 - `python3 -B -m unittest discover -s tests` runs offline checks. It does not drive the desktop.
 - `tests/test-panel` compiles an offscreen panel in a temporary directory. It uses a separate worker and simulated model replies to check the full conversation, including both kinds of limit, read-only chat, steering, click-through markers and edge placement. It needs the Xcode command line tools. It makes no API calls.

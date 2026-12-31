@@ -11,3 +11,5 @@ __pycache__/
 *.jsonl
 *.zip
 .DS_Store
+/dist/
+/.app-cache/

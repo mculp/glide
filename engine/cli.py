@@ -437,7 +437,7 @@ def main():
         prog="glide", description="Run one Mac desktop task or inspect the local setup."
     )
     ap.add_argument("task", nargs="?")
-    ap.add_argument("--version", action="version", version="Glide 0.1.0-beta.1")
+    ap.add_argument("--version", action="version", version="Glide 0.1.0-beta.2")
     ap.add_argument("--panel", action="store_true")
     ap.add_argument(
         "--background",

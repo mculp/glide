@@ -7,6 +7,7 @@ import os
 import pathlib
 import stat
 import subprocess
+import sys
 import time
 
 NAMES = {
@@ -53,7 +54,28 @@ def direct_cost(model, tokens, output, details):
     return (units * base + output * generated) / 1e6
 
 
+_app_keys = {}
+
+
+def configure_app(keys):
+    """Only accept the contents of the app's private startup pipe."""
+    if not isinstance(keys, dict) or not keys or keys.keys() - {"openai", "router"}:
+        raise ValueError("Invalid provider selection")
+    if any(
+        not isinstance(k, str) or not 1 <= len(k) <= 1024
+        or not k.isascii() or not k.isprintable() or " " in k
+        for k in keys.values()
+    ):
+        raise ValueError("Invalid provider key")
+    _app_keys.clear()
+    _app_keys.update(keys)
+
+
 def key(service):
+    if getattr(sys, "_glide_app", False):
+        if service not in _app_keys:
+            raise RuntimeError(service + " key unavailable")
+        return _app_keys[service]
     k = os.environ.get(
         {
             "openai": "OPENAI_API_KEY",

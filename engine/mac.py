@@ -4,6 +4,7 @@ import base64
 import ctypes
 import json
 import pathlib
+import sys
 import threading
 import time
 
@@ -102,7 +103,11 @@ def keys(chord):
 
 class Mac:
     def __init__(self, check=lambda: None):
-        self.lib = ctypes.CDLL(str(pathlib.Path(__file__).with_name("glide.dylib")))
+        # In the Mac app the driver is linked directly into the signed worker.
+        self.lib = ctypes.CDLL(
+            None if getattr(sys, "_glide_app", False)
+            else str(pathlib.Path(__file__).with_name("glide.dylib"))
+        )
         self.lib.glideInterrupt.argtypes = [ctypes.c_bool]
         self.lib.glideInterrupt.restype = None
         self.lib.glideJSON.restype = ctypes.c_char_p
