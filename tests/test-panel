@@ -1,0 +1,23 @@
+#!/bin/zsh
+# Compile into a private temporary directory. No visible windows or permissions needed.
+set -eu
+cd "${0:A:h}"/..
+umask 077
+python_bin="$(command -v python3)"
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/glide-ui-check.XXXXXXXX")"
+trap 'if [[ -n "$fixture" && "${fixture:t}" == glide-ui-check.???????? ]]; then /bin/rm -rf -- "$fixture"; fi' EXIT
+mkdir "$fixture/engine"
+swiftc -D GLIDE_PREVIEW -module-cache-path "${TMPDIR:-/tmp}/glide-module-cache" \
+  -framework AppKit -framework Carbon -framework QuartzCore native/{Panel,Guidance}.swift tests/Preview.swift -o "$fixture/engine/Panel"
+cat > "$fixture/glide" <<'WORKER'
+#!/bin/zsh
+# GLIDE_OFFSCREEN_BRIDGE_TEST
+exec "$GLIDE_TEST_PYTHON" -B -E -s "$GLIDE_TEST_ROOT/tests/panel_worker.py"
+WORKER
+chmod 700 "$fixture/glide"
+export GLIDE_TEST_PYTHON="$python_bin" GLIDE_TEST_ROOT="$PWD"
+"$fixture/engine/Panel" --preview --bridge
+"$fixture/engine/Panel" --preview --budget "$fixture/limit.png"
+"$fixture/engine/Panel" --preview --question "$fixture/reply.png"
+"$fixture/engine/Panel" --preview --chat "$fixture/chat.png"
+"$fixture/engine/Panel" --preview --guidance "$fixture/mark.png"

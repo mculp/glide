@@ -1,0 +1,61 @@
+# Glide for Mac
+
+Give Glide a task in a floating panel. It reads the current window, chooses a control, and checks what changed. It can move between apps, ask for a missing detail, and pick up where it stopped. You can ask it to point at something or explain the last action without giving it control again.
+
+![Glide brackets three waiting exports and explains their status](docs/guidance.png)
+
+*Offscreen preview with sample data.*
+
+**0.1.0 beta 1 · Apple silicon · Bring your own API key**
+
+Glide operates real apps with your permissions. Start with a disposable window. Your request, app and window information, visible text, and optional window images can go to the model providers. Keep private content out of view and supervise changes. Press **Escape** to stop.
+
+## Get started
+
+Use an Apple silicon Mac, a native arm64 Python 3.10 or newer, and Terminal. The native components target macOS 14.2 or later. Testing so far has been on macOS 26.6.2. Python uses only the standard library.
+
+1. **Build or unpack.** From a source checkout, use Apple’s Command Line Tools for Xcode and run `./build`. The arm64 release ZIP includes the built components. These binaries are ad hoc signed and unnotarized. If macOS blocks a download, build from reviewed source. See [Apple’s app safety guide](https://support.apple.com/en-us/102445).
+2. **Set permissions.** In System Settings → Privacy & Security, allow Terminal under Accessibility and Input Monitoring. For window images, also grant Screen & System Audio Recording. Quit and reopen Terminal after changes.
+3. **Choose providers.** Open Terminal in the Glide folder. Run either or both of the following pairs in zsh. Each prompt hides the key as you type. Omit a pair if you already export that key. These commands last for this shell session.
+
+```zsh
+read -rs 'OPENROUTER_API_KEY?OpenRouter key › ' && export OPENROUTER_API_KEY
+echo
+read -rs 'OPENAI_API_KEY?OpenAI key › ' && export OPENAI_API_KEY
+echo
+```
+
+4. **Check and launch** from the same Terminal window. Leave that window open.
+
+```zsh
+./glide --check
+./Glide.command
+```
+
+The check reports permissions and whether keys are present. It makes no model request and cannot verify provider access or balance. With both keys, **Quick** uses DeepSeek through OpenRouter for routine actions and OpenAI Terra for recovery and review. With one key, the panel selects the matching single-provider profile. Your account needs access to the [models in that profile](GUIDE.md#choose-a-route).
+
+## Try it
+
+Open a throwaway document, type a few sample lines, and ask Glide to highlight the line containing a word you chose. Confirm the result in the app. Use **Control–Option–G** to show the panel or pause a run. Moving your mouse alone leaves Glide running. Pause before you take over the keyboard.
+
+![Glide answers a question about the previous two actions during a pause](docs/chat.png)
+
+*The panel and sample exchange above were rendered offscreen.*
+
+| While paused | What happens |
+| --- | --- |
+| **Status** or `/status` | Shows recent operations locally at no API cost. |
+| **Ask** or **Option–Return** | Answers from the last observation and task history. No fresh screen read or desktop action. |
+| **Steer** or **Command–Return** | Applies a correction and resumes work. |
+| **Continue** | Keeps the same task. Check the displayed spending limit before extending it. |
+| **New task** or **Command–N** | Clears the conversation and draft. |
+
+The default limit is **$0.25 per task**. Glide checks known costs before a request. The final request can put you over the limit, and some charges are estimated or unknown. Your provider’s bill is authoritative.
+
+## What to expect
+
+- Glide uses a Swift panel, a Python controller, and a native macOS driver. The controller chooses actions from live observations. The fixtures under `tests/` are separate from the running agent.
+- The mint pointer and callouts are visual overlays. macOS keyboard focus is shared. Experimental background mode can work with supported controls in other open windows. Some tasks still require the foreground.
+- Models can misread an app, repeat an action, or report success too early. Stopping does not undo completed actions. Keep sensitive data, payments, and irreversible work out of beta trials.
+
+See the [user guide](GUIDE.md) for control details, provider routes, privacy, troubleshooting, CLI usage, and [test commands](GUIDE.md#check-or-rebuild).

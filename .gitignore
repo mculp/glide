@@ -1,0 +1,13 @@
+# Locally compiled components
+/engine/Panel
+/engine/glide.dylib
+/engine/.glide-build.*/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.log
+*.jsonl
+*.zip
+.DS_Store
