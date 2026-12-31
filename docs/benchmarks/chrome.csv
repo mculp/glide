@@ -1,0 +1,18 @@
+run,elapsed_seconds,event
+Skydive,0.0000,observed mouse down
+Skydive,1.5700,observed mouse down
+Skydive,1.6700,browser
+Skydive,2.6600,observed mouse down
+Skydive,3.2700,observed mouse down
+Skydive,3.4300,Relay test
+Skydive,3.9400,reload
+Skydive,3.9600,/loaded
+Skydive,4.5500,observed mouse down
+Skydive,4.5800,POST /check
+Skydive,4.6000,/shown
+Skydive,4.7100,title Check passed
+Skydive,5.6300,verified
+Skydive,8.1000,site allowed and global unchanged
+Glide setup,0.0000,agent start
+Blood setup,0.0000,agent start
+Blood setup,1.4831,agent end

@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><title>Relay test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101622;color:#f2f5fa;font:22px -apple-system,sans-serif}
+header{display:flex;justify-content:space-between;padding:30px 5%;border-bottom:1px solid #364050;align-items:center}
+strong{letter-spacing:1px}header span{font-size:18px;color:#94ecd8}
+main{margin:11vh auto;width:min(820px,90%);background:#1a2435;border:1px solid #38465b;border-radius:24px;padding:56px}
+small{color:#80d6ca;letter-spacing:2px;font-size:16px;font-weight:600}h1{font-size:46px;margin:18px 0}
+p{color:#b5c2d7;line-height:1.45}button{border-radius:12px;padding:18px 32px;color:#062c2f;background:#86f1d3;border:0;font:600 23px -apple-system;cursor:pointer}
+footer{margin-top:38px;padding-top:25px;border-top:1px solid #36445b;color:#bbc7dc;display:flex;justify-content:space-between}
+</style>
+<header><strong>RELAY &nbsp; / &nbsp; Diagnostics</strong><span>DeskDive &nbsp; · &nbsp; MODEL</span></header>
+<main><small>LOCAL WORKSPACE</small><h1>Connection check</h1>
+<p>Send a test request to the local service and verify that it responds.</p>
+<button id="go">Run check</button>
+<footer>Last result <strong id="status">No result yet</strong></footer></main>
+<script>
+fetch('/loaded');
+document.querySelector('#go').onclick=async e=>{
+ if(!e.isTrusted)return;
+ const res=await fetch('/check',{method:'POST'});
+ if(!res.ok)return;
+ document.querySelector('#status').textContent='Check passed';
+ document.querySelector('#status').style.color='#86f1d3';
+ document.title='Check passed';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>fetch('/shown')));
+};
+</script>

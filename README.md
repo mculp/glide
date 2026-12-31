@@ -8,7 +8,7 @@ Give Glide a task in a floating panel. It reads the current window, chooses a co
 
 **0.1.0 beta 1 · Apple silicon · Bring your own API key**
 
-[Download the beta](https://github.com/mculp/glide/releases/tag/v0.1.0-beta.1) · [User guide](GUIDE.md) · [MIT license](LICENSE)
+[Download the beta](https://github.com/mculp/glide/releases/tag/v0.1.0-beta.1) · [Glide vs. Skydive](#benchmarks) · [User guide](GUIDE.md) · [MIT license](LICENSE)
 
 Glide operates real apps with your permissions. Start with a disposable window. Your request, app and window information, visible text, and optional window images can go to the model providers. Keep private content out of view and supervise changes. Press **Escape** to stop.
 
@@ -69,6 +69,32 @@ The default limit is **$0.25 per task**. Glide checks known costs before a reque
 - Models can misread an app, repeat an action, or report success too early. Stopping does not undo completed actions. Keep sensitive data, payments, and irreversible work out of beta trials.
 
 See the [user guide](GUIDE.md) for control details, provider routes, privacy, troubleshooting, CLI usage, and [test commands](GUIDE.md#check-or-rebuild).
+
+## Benchmarks
+
+### Glide vs. Skydive on a Mac
+
+We used the same debugging prompt on one M4 Pro Mac. A button on a local Chrome page did nothing. Each agent had to find the cause, fix just that site and run the check. We checked the browser result and Chrome’s saved permissions independently.
+
+| Chrome test | Verified repair | First observed click to result | Script loaded to result | Estimated spend |
+| --- | --- | ---: | ---: | ---: |
+| Skydive | Yes | 4.60 s | 0.64 s | Unknown |
+| Glide beta 1 · Quick | No · worker exited | — | — | Unknown |
+| Experimental Blood build · Quick | No · asked for help | — | — | $0.000036 |
+
+Skydive fixed the site in five observed clicks. We missed the manual Return, so 4.60 s excludes initial planning. The Glide and Blood workers failed to confirm access to the test window. Neither changed the site. These setup failures leave us without a valid speed comparison.
+
+On a separate **real Mac form**, a pre-release Glide build filled two randomized fields, submitted once and reported the correct receipt in **3.81 s** for an estimated **$0.00255**. Its median gap was **376 ms between actions** and **1,105 ms between decisions**. One decision can produce several actions. Skydive did not run this form.
+
+Across five earlier Mac attempts, Glide cost about **$0.094 per active minute**. Only two produced verified results. Skydive Default costs $1.80–$2.00 per minute at the [example paid credit prices](docs/benchmarks/README.md#what-costs-mean). Included usage, task duration and retries change the comparison. We have no measured cost ratio per successful task.
+
+### Why the beta uses the Python controller
+
+With live models and three **simulated apps**, Glide completed **8 of 8** fresh variations of a lookup-and-edit task. The experimental Blood build completed **5 of 8**. On the five both finished, median time was 3.97 s for Glide and 5.53 s for Blood. Estimated spend across all eight attempts was $0.03079 and $0.03478 respectively.
+
+Glide spent about 90% of its elapsed time in model requests. The two implementations also differ in prompts, verification and networking, so we can’t attribute the gap to language choice.
+
+[Rerun the Chrome task](docs/benchmarks/README.md#rerun-the-task) · [Method and costs](docs/benchmarks/README.md) · [Chrome events](docs/benchmarks/chrome.csv) · [Paired results](docs/benchmarks/paired.csv)
 
 ## License
 
