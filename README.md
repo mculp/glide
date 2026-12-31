@@ -72,7 +72,24 @@ See the [user guide](GUIDE.md) for control details, provider routes, privacy, tr
 
 ## Benchmarks
 
-### Glide vs. Skydive on a Mac
+### Glide vs. Skydive
+
+**How soon after a square appears does the agent click it?** Skydive’s figures come from [OpenAI’s demo](https://openai.com/index/meet-skydive/) and its [final counters](https://orfloat.com/notes/openai-skydive/). We ran Glide with live models in headless Chromium on an M4 Pro. The runs used different test pages and input systems, so treat the Skydive numbers as reference points.
+
+| One-minute target test | Hits per minute | Mean reaction | Cost per minute |
+| --- | ---: | ---: | ---: |
+| Skydive Fastest · demo | 322 | 178 ms | $18–20 in paid credits |
+| Skydive Default · demo | 210 | 276 ms | $1.80–2.00 in paid credits |
+| Glide Quick · Accessibility available | 170.7 | 349 ms | $0.0115 in API usage |
+| Glide Quick · screenshots only | 75.7 | 786 ms | $0.0533 in API usage |
+
+Across three trials per mode, Glide made **512 hits with zero misses** when Accessibility exposed the square as a named button. **94%** of those hits took under 500 ms. With screenshots alone, the model had to predict each location. It made **227 hits and three misses**, with **55%** of hits under 500 ms.
+
+We raised the test runner’s call ceiling from 96 to 400 to allow a full minute. The beta panel still uses 96. Glide costs reflect model usage. Skydive costs use [example US credit packs](docs/benchmarks/README.md#what-costs-mean) and exclude plan allowances.
+
+[Run the test](docs/benchmarks/README.md#reproduce-the-measurements) · [All six runs](docs/benchmarks/reaction-runs.csv) · [Individual click times](docs/benchmarks/reaction.csv)
+
+### Chrome repair on the same Mac
 
 We used the same debugging prompt on one M4 Pro Mac. A button on a local Chrome page did nothing. Each agent had to find the cause, fix just that site and run the check. We checked the browser result and Chrome’s saved permissions independently.
 
@@ -86,7 +103,7 @@ Skydive fixed the site in five observed clicks. We missed the manual Return, so 
 
 On a separate **real Mac form**, a pre-release Glide build filled two randomized fields, submitted once and reported the correct receipt in **3.81 s** for an estimated **$0.00255**. Its median gap was **376 ms between actions** and **1,105 ms between decisions**. One decision can produce several actions. Skydive did not run this form.
 
-Across five earlier Mac attempts, Glide cost about **$0.094 per active minute**. Only two produced verified results. Skydive Default costs $1.80–$2.00 per minute at the [example paid credit prices](docs/benchmarks/README.md#what-costs-mean). Included usage, task duration and retries change the comparison. We have no measured cost ratio per successful task.
+Across five earlier Mac attempts, Glide cost about **$0.094 per active minute**. Only two produced verified results. Task duration, retries and included usage affect what you pay. We have no measured cost ratio per successful task.
 
 ### Why the beta uses the Python controller
 
