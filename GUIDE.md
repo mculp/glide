@@ -103,6 +103,8 @@ Start the panel with `--hidden` for menu-bar access. With `--report-once`, it em
 
 ## Check or rebuild
 
+From a source checkout, run `./build` first. The offline suite loads `engine/glide.dylib` for the process sensor check. The macOS arm64 ZIP already contains the compiled components.
+
 - `python3 -B -m unittest discover -s tests` runs offline checks. It does not drive the desktop.
 - `tests/test-panel` compiles an offscreen panel in a temporary directory. It uses a separate worker and simulated model replies to check the full conversation, including both kinds of limit, read-only chat, steering, click-through markers and edge placement. It needs the Xcode command line tools. It makes no API calls.
 - `tests/test-events` checks 12 mouse event round trips and coordinate conversions. Add `--transport` to check another 12 points with a separate sender and a hidden receiving window before and after moving it. Neither test posts an event.
